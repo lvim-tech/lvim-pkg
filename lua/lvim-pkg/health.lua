@@ -4,7 +4,7 @@
 -- mason.nvim / nvim-treesitter: a writable install root wired onto PATH +
 -- runtimepath, the download/extract + compiler toolchain, the per-source
 -- install toolchains (npm / pip / go / cargo / git) and the cached catalogues.
--- lvim-pkg has no Lua-plugin dependencies (state is plain JSON, not sqlite).
+-- lvim-pkg requires lvim-utils; its state is plain JSON, not sqlite.
 --
 ---@module "lvim-pkg.health"
 
@@ -40,8 +40,14 @@ function M.check()
         h.error("Neovim >= 0.12 is required (the lvim-tech set targets 0.12)")
     end
 
+    if pcall(require, "lvim-utils.utils") then
+        h.ok("lvim-utils found")
+    else
+        h.error("lvim-utils not found — required")
+    end
+
     -- Install state is plain JSON under the root (state.json + snapshot files); a readable
-    -- vim.json + the writable-root check below are all that is needed — no sqlite, no deps.
+    -- vim.json + the writable-root check below are all that is needed — no sqlite.
     if type(vim.json) == "table" then
         h.ok("state store: JSON under the install root (no external dependency)")
     end

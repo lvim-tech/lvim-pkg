@@ -42,12 +42,12 @@ missing or older than `registry_ttl`, and on demand.
 
 lvim-pkg has no UI (that is lvim-installer) and no editor runtime (LSP attach
 lives in lvim-lsp, treesitter highlighting in lvim-ts). Domain plugins depend
-on lvim-pkg; lvim-pkg depends on nothing in the ecosystem.
+on lvim-pkg; lvim-pkg itself requires only lvim-utils.
 
 ==============================================================================
 2. INSTALLATION                                     *lvim-pkg-installation*
 
-No Lua-plugin dependencies — install state is plain JSON under the install
+Requires lvim-utils. Install state is plain JSON under the install
 root (see |lvim-pkg-layout|). External tools are needed only to fetch and
 build packages: curl, tar/unzip, a C compiler (cc) and the per-source
 toolchains (git, npm, python3/pip, go, cargo). See `:checkhealth lvim-pkg`.
@@ -59,8 +59,12 @@ lvim-installer (recommended) — install / update / pin it from the LVIM package
 manager (Plugins tab); it installs through Neovim's built-in |vim.pack|: >vim
   :LvimInstaller plugins
 <
+lvim-pack reads `lua/lvim-pkg/pack.lua` and installs the required plugins by itself;
+other plugin managers do not, so list them.
+
 Native (vim.pack): >lua
   vim.pack.add({
+      { src = "https://github.com/lvim-tech/lvim-utils" },
       { src = "https://github.com/lvim-tech/lvim-pkg" },
   })
   require("lvim-pkg").setup({ ensure_cli = true })

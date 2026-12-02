@@ -3,8 +3,8 @@
 ---@module "lvim-pkg.pack"
 
 return {
-    requires = {},
-    optional = {
+    requires = {
         "lvim-tech/lvim-utils",
     },
+    optional = {},
 }

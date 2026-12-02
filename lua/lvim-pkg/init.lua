@@ -18,10 +18,7 @@ local snapshot = require("lvim-pkg.snapshot")
 local registry = require("lvim-pkg.registry")
 local registry_ts = require("lvim-pkg.registry.ts")
 
--- lvim-pkg is deliberately zero-dependency: lvim-utils is an OPTIONAL soft dep, pcall'd so
--- the plugin still loads without it. When present, utils.merge gives the canonical in-place,
--- clean array-replace merge; the tbl_deep_extend fallback below is only used when it is absent.
-local ok_utils, utils = pcall(require, "lvim-utils.utils")
+local utils = require("lvim-utils.utils")
 
 local M = {}
 
@@ -44,19 +41,8 @@ end
 ---@return nil
 function M.setup(opts)
     -- Merge user overrides into the live config IN PLACE, so every require("lvim-pkg.config")
-    -- reader sees them. Prefer lvim-utils.utils.merge (clean array-replace per the merge
-    -- convention); fall back to tbl_deep_extend only when lvim-utils is not available.
-    if ok_utils and utils.merge then
-        utils.merge(config, opts or {})
-    elseif opts then
-        for k, v in pairs(opts) do
-            if type(v) == "table" and type(config[k]) == "table" then
-                config[k] = vim.tbl_deep_extend("force", config[k], v)
-            else
-                config[k] = v
-            end
-        end
-    end
+    -- reader sees them (lvim-utils.utils.merge: clean array replace).
+    utils.merge(config, opts or {})
     -- Installs still running when the editor exits are stopped with it, rather than left behind without
     -- anything to end them (see install.util.stop_all).
     vim.api.nvim_create_autocmd("VimLeavePre", {

@@ -81,7 +81,7 @@ every `require("lvim-pkg.config")` reader sees the effective values. >lua
       snapshot_dir = nil,   -- snapshot dir (default: <config>/.snapshots)
   })
 <
-Fields (|LvimPkgConfig|):
+Fields (`LvimPkgConfig`):
 
   root          string      Unified install root (subfolders packages/ bin/
                             ts/). Default: stdpath("data").."/lvim-pkgs".
@@ -276,7 +276,7 @@ and re-downloads now.
 6. TYPES                                                   *lvim-pkg-types*
 
                                                             *LvimPkgItem*
-  { kind = "mason"|"parser"|"plugin", name = "...", label? = "...",
+  { kind = `"mason"|"parser"|"plugin"`, name = "...", label? = "...",
     group? = "..." }
 
 A domain plugin registers a provider during its own setup(): >lua

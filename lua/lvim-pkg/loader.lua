@@ -295,6 +295,93 @@ function L.plugins()
     return out
 end
 
+--- The dependency graph of the registered plugins, by plugin NAME (a spec lists its dependencies as repos).
+--- `nodes[name]` = { requires, required_by } (sorted names); `order` = every plugin with its dependencies
+--- before it (the order they load in); `cycles` = each cycle once, as a path that ends where it began. A
+--- dependency no registered plugin carries is skipped: it is not installed, so there is nothing to draw.
+---@return { nodes: table<string, { requires: string[], required_by: string[] }>, order: string[], cycles: string[][] }
+function L.graph()
+    local by_repo, names = {}, {}
+    for name, reg in pairs(registry) do
+        names[#names + 1] = name
+        if reg.repo then
+            by_repo[reg.repo] = name
+        end
+    end
+    table.sort(names)
+    local nodes = {}
+    for _, name in ipairs(names) do
+        nodes[name] = { requires = {}, required_by = {} }
+    end
+    for _, name in ipairs(names) do
+        local seen = {}
+        for _, dep in ipairs(registry[name].dependencies or {}) do
+            local base = type(dep) == "string" and dep:match("([^/]+)$") or nil
+            local target = by_repo[dep] or (base and nodes[base] and base) or nil
+            if target and target ~= name and not seen[target] then
+                seen[target] = true
+                nodes[name].requires[#nodes[name].requires + 1] = target
+                nodes[target].required_by[#nodes[target].required_by + 1] = name
+            end
+        end
+    end
+    for _, name in ipairs(names) do
+        table.sort(nodes[name].requires)
+        table.sort(nodes[name].required_by)
+    end
+    -- Depth-first from each plugin in name order: a plugin is emitted after everything it requires, and
+    -- reaching one that is still on the stack closes a cycle.
+    local order, cycles, state, stack = {}, {}, {}, {}
+    local function visit(name)
+        if state[name] == "done" then
+            return
+        end
+        if state[name] == "open" then
+            local path = {}
+            for i = #stack, 1, -1 do
+                table.insert(path, 1, stack[i])
+                if stack[i] == name then
+                    break
+                end
+            end
+            path[#path + 1] = name
+            cycles[#cycles + 1] = path
+            return
+        end
+        state[name] = "open"
+        stack[#stack + 1] = name
+        for _, dep in ipairs(nodes[name].requires) do
+            visit(dep)
+        end
+        stack[#stack] = nil
+        state[name] = "done"
+        order[#order + 1] = name
+    end
+    for _, name in ipairs(names) do
+        visit(name)
+    end
+    return { nodes = nodes, order = order, cycles = cycles }
+end
+
+--- The plugins vim.pack holds on disk that no registered spec declares. `installed` is what `vim.pack.get`
+--- answers (`{ spec = { name }, path, active }`); only a checkout that is really there counts, so a ghost
+--- lockfile entry is not offered for deletion.
+---@param installed table[]
+---@return { name: string, path: string }[]
+function L.orphans_of(installed)
+    local out = {}
+    for _, p in ipairs(installed or {}) do
+        local name = p.spec and p.spec.name
+        if name and not registry[name] and p.path and vim.uv.fs_stat(p.path) then
+            out[#out + 1] = { name = name, path = p.path }
+        end
+    end
+    table.sort(out, function(a, b)
+        return a.name < b.name
+    end)
+    return out
+end
+
 --- Loaded/total counts (for the dashboard startup stat).
 ---@return { loaded: integer, total: integer }
 function L.stats()

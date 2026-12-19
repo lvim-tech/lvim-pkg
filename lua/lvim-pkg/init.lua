@@ -361,6 +361,23 @@ function M.plugin_info(name)
     return loader.info(name)
 end
 
+--- The dependency graph of the registered plugins: `nodes[name] = { requires, required_by }`, `order` (the
+--- load order, dependencies first) and `cycles`.
+---@return { nodes: table<string, { requires: string[], required_by: string[] }>, order: string[], cycles: string[][] }
+function M.plugin_graph()
+    return loader.graph()
+end
+
+--- Plugins installed through vim.pack that no spec declares any more (candidates for `M.remove("plugin", …)`).
+---@return { name: string, path: string }[]
+function M.plugin_orphans()
+    if not (vim.pack and vim.pack.get) then
+        return {}
+    end
+    local ok, installed = pcall(vim.pack.get, nil, { info = false })
+    return ok and loader.orphans_of(installed) or {}
+end
+
 --- Loaded/total plugin counts (for the dashboard startup stat).
 ---@return { loaded: integer, total: integer }
 function M.plugin_stats()
